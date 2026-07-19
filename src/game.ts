@@ -1,22 +1,18 @@
 import { World, Circle, Vec2, type Body } from 'planck'
-
-// 物理世界單位為公尺，渲染時再換算成像素
-export const ARENA_RADIUS = 6.5
-export const CHAR_RADIUS = 0.6
-
-const PLAYER_MAX_IMPULSE = 12 // 全力一擊約可達 10 m/s
-const AI_FORCE = 8
-const SPAWN_RADIUS = 3.8
-
-// 開賽 40 秒後泳池開始縮小，到 100 秒縮到 45%，避免無止盡的僵持
-const SHRINK_START = 40
-const SHRINK_END = 100
-const SHRINK_MIN = 0.45
-
-interface CharacterStyle {
-  color: string
-  face: string
-}
+import {
+  AI_FORCE,
+  AI_STYLES,
+  ARENA_RADIUS,
+  CHARACTER_COUNT,
+  CHAR_RADIUS,
+  PLAYER_MAX_IMPULSE,
+  PLAYER_STYLE,
+  SHRINK_END,
+  SHRINK_MIN,
+  SHRINK_START,
+  SPAWN_RADIUS,
+  type CharacterStyle,
+} from './constants'
 
 /** 出界瞬間的狀態，供淡出動畫使用 */
 interface ExitState {
@@ -44,13 +40,6 @@ export interface StepResult {
 
 export type Game = ReturnType<typeof createGame>
 
-const AI_STYLES: CharacterStyle[] = [
-  { color: '#f5576c', face: '😈' },
-  { color: '#feb47b', face: '🤨' },
-  { color: '#43e97b', face: '😤' },
-  { color: '#a18cd1', face: '🥸' },
-]
-
 export function createGame() {
   const world = new World({ gravity: new Vec2(0, 0) })
   const characters: Character[] = []
@@ -59,7 +48,7 @@ export function createGame() {
 
   const spawnCharacter = (index: number, isPlayer: boolean) => {
     // 五個角色平均分布在內圈，玩家固定在正下方
-    const angle = Math.PI / 2 + (index * Math.PI * 2) / 5
+    const angle = Math.PI / 2 + (index * Math.PI * 2) / CHARACTER_COUNT
     const body = world.createBody({
       type: 'dynamic',
       position: new Vec2(
@@ -74,9 +63,7 @@ export function createGame() {
       restitution: 0.85,
       friction: 0.05,
     })
-    const style = isPlayer
-      ? { color: '#667eea', face: '😎' }
-      : AI_STYLES[index - 1]
+    const style: CharacterStyle = isPlayer ? PLAYER_STYLE : AI_STYLES[index - 1]
     characters.push({
       isPlayer,
       body,
@@ -90,7 +77,7 @@ export function createGame() {
   }
 
   spawnCharacter(0, true)
-  for (let i = 1; i < 5; i++) spawnCharacter(i, false)
+  for (let i = 1; i < CHARACTER_COUNT; i++) spawnCharacter(i, false)
 
   const decideAI = (ch: Character) => {
     const pos = ch.body.getPosition()

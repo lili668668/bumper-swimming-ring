@@ -20,9 +20,9 @@
           @pointercancel="onPointerCancel"
         ></canvas>
 
-        <div v-if="gameState !== 'playing'" class="overlay">
+        <div v-if="gameState !== GameState.Playing" class="overlay">
           <div class="overlay-text">
-            {{ gameState === 'win' ? '你贏了！🏆' : '你被撞出去了 💦' }}
+            {{ gameState === GameState.Win ? '你贏了！🏆' : '你被撞出去了 💦' }}
           </div>
           <button class="btn" @click="restart">再玩一次</button>
         </div>
@@ -37,27 +37,33 @@
 
 <script setup lang="ts">
 import { ref, onMounted, onBeforeUnmount } from 'vue'
-import { createGame, ARENA_RADIUS, CHAR_RADIUS, type Character } from './game'
+import { createGame, type Character } from './game'
+import { GameState } from './gameState'
+import {
+  ARENA_RADIUS,
+  CENTER,
+  CHARACTER_COUNT,
+  CHAR_RADIUS,
+  EXIT_ANIM_DURATION,
+  FIXED_DT,
+  MAX_DRAG,
+  SCALE,
+  SIZE,
+} from './constants'
 
-const SIZE = 560
-const SCALE = SIZE / 2 / (ARENA_RADIUS + 1.2) // 公尺 → 像素
-const CENTER = SIZE / 2
-
-type GameState = 'playing' | 'win' | 'lose'
+const AI_COUNT = CHARACTER_COUNT - 1
 
 const canvasRef = ref<HTMLCanvasElement | null>(null)
-const gameState = ref<GameState>('playing')
-const aiAlive = ref(4)
+const gameState = ref<GameState>(GameState.Playing)
+const aiAlive = ref(AI_COUNT)
 const shrinking = ref(false)
 
 let game = createGame()
 let rafId = 0
 let lastTime = 0
 let accumulator = 0
-const FIXED_DT = 1 / 60
 
 // 彈弓式拖拉：往後拉、放開彈射，拉滿 MAX_DRAG 像素為全力
-const MAX_DRAG = 150
 const drag = {
   active: false,
   startX: 0,
@@ -85,7 +91,7 @@ const getAim = () => {
 }
 
 const onPointerDown = (e: PointerEvent) => {
-  if (gameState.value !== 'playing') return
+  if (gameState.value !== GameState.Playing) return
   e.preventDefault()
   canvasRef.value!.setPointerCapture(e.pointerId)
   ;[drag.startX, drag.startY] = toCanvasPx(e)
@@ -103,7 +109,7 @@ const onPointerUp = (e: PointerEvent) => {
   if (!drag.active) return
   ;[drag.curX, drag.curY] = toCanvasPx(e)
   const aim = getAim()
-  if (aim && gameState.value === 'playing') {
+  if (aim && gameState.value === GameState.Playing) {
     game.flickPlayer(aim.x, aim.y, aim.power)
   }
   drag.active = false
@@ -165,7 +171,7 @@ const drawRing = (ctx: CanvasRenderingContext2D, ch: Character) => {
   } else {
     // 出界後沿原速度漂出去並縮小淡出
     const exit = ch.exitPos!
-    const t = Math.min(ch.exitTimer / 0.6, 1)
+    const t = Math.min(ch.exitTimer / EXIT_ANIM_DURATION, 1)
     if (t >= 1) return
     ;[x, y] = toPx(
       exit.x + exit.vx * ch.exitTimer * 0.5,
@@ -284,14 +290,14 @@ const loop = (time: number) => {
   const dt = Math.min((time - lastTime) / 1000, 0.1)
   lastTime = time
 
-  if (gameState.value === 'playing') {
+  if (gameState.value === GameState.Playing) {
     accumulator += dt
     while (accumulator >= FIXED_DT) {
       const { playerAlive, aiAlive: alive } = game.step(FIXED_DT)
       aiAlive.value = alive
       shrinking.value = game.getArenaRadius() < ARENA_RADIUS - 0.01
-      if (!playerAlive) gameState.value = 'lose'
-      else if (alive === 0) gameState.value = 'win'
+      if (!playerAlive) gameState.value = GameState.Lose
+      else if (alive === 0) gameState.value = GameState.Win
       accumulator -= FIXED_DT
     }
   } else {
@@ -306,11 +312,11 @@ const loop = (time: number) => {
 
 const restart = () => {
   game = createGame()
-  aiAlive.value = 4
+  aiAlive.value = AI_COUNT
   shrinking.value = false
   accumulator = 0
   drag.active = false
-  gameState.value = 'playing'
+  gameState.value = GameState.Playing
 }
 
 onMounted(() => {
