@@ -5,8 +5,25 @@ export const CHAR_RADIUS = 0.6
 export const CHARACTER_COUNT = 5
 export const SPAWN_RADIUS = 3.8
 
-export const PLAYER_MAX_IMPULSE = 12 // 全力一擊約可達 10 m/s
+export const PLAYER_MAX_IMPULSE = 20 // 全力一擊約可達 10 m/s
 export const AI_FORCE = 8
+export const RESTITUTION = 0.5 // 碰撞反彈係數
+
+// 物理屬性
+export const DENSITY = 1
+export const FRICTION = 0.05
+export const LINEAR_DAMPING = 2.0
+export const ANGULAR_DAMPING = 2.0
+
+// AI 行為參數
+export const AI_ESCAPE_RADIUS_RATIO = 0.72
+export const AI_TARGET_PLAYER_WEIGHT = 1.3
+export const AI_JITTER_AMOUNT = 0.6
+export const AI_ESCAPE_TIMER = 0.15
+export const AI_DECISION_TIMER_MIN = 0.3
+export const AI_DECISION_TIMER_RANGE = 0.4
+export const AI_POWER_MIN = 0.8
+export const AI_POWER_RANGE = 0.4
 
 // 開賽 40 秒後泳池開始縮小，到 100 秒縮到 45%，避免無止盡的僵持
 export const SHRINK_START = 40

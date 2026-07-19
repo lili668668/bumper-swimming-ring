@@ -7,6 +7,19 @@ import {
   CHAR_RADIUS,
   PLAYER_MAX_IMPULSE,
   PLAYER_STYLE,
+  RESTITUTION,
+  DENSITY,
+  FRICTION,
+  LINEAR_DAMPING,
+  ANGULAR_DAMPING,
+  AI_ESCAPE_RADIUS_RATIO,
+  AI_TARGET_PLAYER_WEIGHT,
+  AI_JITTER_AMOUNT,
+  AI_ESCAPE_TIMER,
+  AI_DECISION_TIMER_MIN,
+  AI_DECISION_TIMER_RANGE,
+  AI_POWER_MIN,
+  AI_POWER_RANGE,
   SHRINK_END,
   SHRINK_MIN,
   SHRINK_START,
@@ -55,13 +68,13 @@ export function createGame() {
         Math.cos(angle) * SPAWN_RADIUS,
         Math.sin(angle) * SPAWN_RADIUS
       ),
-      linearDamping: 2.0,
-      angularDamping: 2,
+      linearDamping: LINEAR_DAMPING,
+      angularDamping: ANGULAR_DAMPING,
     })
     body.createFixture(new Circle(CHAR_RADIUS), {
-      density: 1,
-      restitution: 0.85,
-      friction: 0.05,
+      density: DENSITY,
+      restitution: RESTITUTION,
+      friction: FRICTION,
     })
     const style: CharacterStyle = isPlayer ? PLAYER_STYLE : AI_STYLES[index - 1]
     characters.push({
@@ -84,7 +97,7 @@ export function createGame() {
     const dir = new Vec2(0, 0)
 
     let escaping = false
-    if (pos.length() > arenaRadius * 0.72) {
+    if (pos.length() > arenaRadius * AI_ESCAPE_RADIUS_RATIO) {
       // 太靠近邊界就先游回中間
       escaping = true
       dir.set(-pos.x, -pos.y)
@@ -96,7 +109,7 @@ export function createGame() {
         if (other === ch || !other.alive) continue
         const d =
           Vec2.distance(pos, other.body.getPosition()) *
-          (other.isPlayer ? 1.3 : 1)
+          (other.isPlayer ? AI_TARGET_PLAYER_WEIGHT : 1)
         if (d < best) {
           best = d
           target = other
@@ -110,14 +123,14 @@ export function createGame() {
     dir.normalize()
     if (!escaping) {
       // 加一點隨機抖動，避免 AI 走直線太死板
-      dir.x += (Math.random() - 0.5) * 0.6
-      dir.y += (Math.random() - 0.5) * 0.6
+      dir.x += (Math.random() - 0.5) * AI_JITTER_AMOUNT
+      dir.y += (Math.random() - 0.5) * AI_JITTER_AMOUNT
       dir.normalize()
     }
     // 自救時全力游回中間，且更快重新決策
-    const power = escaping ? AI_FORCE : AI_FORCE * (0.8 + Math.random() * 0.4)
+    const power = escaping ? AI_FORCE : AI_FORCE * (AI_POWER_MIN + Math.random() * AI_POWER_RANGE)
     ch.aiForce = dir.mul(power)
-    ch.aiTimer = escaping ? 0.15 : 0.3 + Math.random() * 0.4
+    ch.aiTimer = escaping ? AI_ESCAPE_TIMER : AI_DECISION_TIMER_MIN + Math.random() * AI_DECISION_TIMER_RANGE
   }
 
   /**
