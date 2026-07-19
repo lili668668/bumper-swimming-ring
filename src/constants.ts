@@ -5,8 +5,8 @@ export const CHAR_RADIUS = 0.9
 export const CHARACTER_COUNT = 5
 export const SPAWN_RADIUS = 6.0
 
-export const PLAYER_MAX_IMPULSE = 45 // 配合變大的角色質量調高
-export const AI_FORCE = 18
+export const PLAYER_MAX_IMPULSE = 80
+export const AI_FORCE = 45
 export const RESTITUTION = 0.5 // 碰撞反彈係數
 
 // 物理屬性
