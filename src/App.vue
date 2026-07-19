@@ -1,7 +1,6 @@
 <template>
-  <div class="container">
-    <div class="card">
-      <h1>碰碰泳圈 🛟</h1>
+    <div class="container">
+        <h1>碰碰泳圈 🛟</h1>
 
       <div class="status-bar">
         <span>剩餘對手：{{ aiAlive }}</span>
@@ -28,11 +27,10 @@
         </div>
       </div>
 
-      <p class="info">
-        在池上按住滑鼠往後拉、放開，把你的泳圈彈射出去——拉得越遠力道越大。撞出其他四個泳圈就獲勝，小心別自己掉出去！
-      </p>
+            <p class="info">
+                在池上按住滑鼠往後拉、放開，把你的泳圈彈射出去——拉得越遠力道越大。撞出其他四個泳圈就獲勝，小心別自己掉出去！
+            </p>
     </div>
-  </div>
 </template>
 
 <script setup lang="ts">
@@ -160,6 +158,16 @@ const drawPool = (ctx: CanvasRenderingContext2D) => {
   }
 }
 
+const imageCache: Record<string, HTMLImageElement> = {}
+const getImage = (url: string) => {
+  if (!imageCache[url]) {
+    const img = new Image()
+    img.src = url
+    imageCache[url] = img
+  }
+  return imageCache[url]
+}
+
 const drawRing = (ctx: CanvasRenderingContext2D, ch: Character) => {
   let x: number, y: number, angle: number, alpha: number, scale: number
   if (ch.alive) {
@@ -187,37 +195,14 @@ const drawRing = (ctx: CanvasRenderingContext2D, ch: Character) => {
   ctx.globalAlpha = alpha
   ctx.translate(x, y)
 
-  // 泳圈本體
-  ctx.beginPath()
-  ctx.arc(0, 0, r, 0, Math.PI * 2)
-  ctx.fillStyle = ch.color
-  ctx.fill()
-  ctx.lineWidth = 2
-  ctx.strokeStyle = 'rgba(0, 0, 0, 0.15)'
-  ctx.stroke()
-
-  // 條紋（跟著剛體旋轉，碰撞時看得出打轉）
-  ctx.save()
-  ctx.rotate(angle)
-  ctx.fillStyle = 'rgba(255, 255, 255, 0.85)'
-  for (let i = 0; i < 4; i++) {
-    ctx.beginPath()
-    ctx.arc(0, 0, r, i * (Math.PI / 2) - 0.35, i * (Math.PI / 2) + 0.35)
-    ctx.arc(0, 0, r * 0.62, i * (Math.PI / 2) + 0.35, i * (Math.PI / 2) - 0.35, true)
-    ctx.closePath()
-    ctx.fill()
-  }
-  ctx.restore()
-
-  // 泳圈中間的人
-  ctx.beginPath()
-  ctx.arc(0, 0, r * 0.58, 0, Math.PI * 2)
-  ctx.fillStyle = '#fff7ec'
-  ctx.fill()
-  ctx.font = `${r * 0.85}px sans-serif`
-  ctx.textAlign = 'center'
-  ctx.textBaseline = 'middle'
-  ctx.fillText(ch.face, 0, r * 0.06)
+    // 圖片
+    const img = getImage(ch.imgUrl)
+    if (img.complete && img.naturalHeight !== 0) {
+        ctx.save()
+        ctx.rotate(angle)
+        ctx.drawImage(img, -r, -r, r * 2, r * 2)
+        ctx.restore()
+    }
 
   ctx.restore()
 }
@@ -331,44 +316,37 @@ onBeforeUnmount(() => {
 
 <style scoped>
 .container {
-  padding: 20px;
-}
-
-.card {
-  background: white;
-  border-radius: 20px;
-  padding: 28px 32px;
-  box-shadow: 0 20px 60px rgba(0, 0, 0, 0.3);
-  text-align: center;
+    padding: 20px;
+    text-align: center;
 }
 
 h1 {
-  color: #333;
-  margin-bottom: 12px;
-  font-size: 28px;
-  font-weight: 600;
+    color: #333;
+    margin-bottom: 12px;
+    font-size: 28px;
+    font-weight: 600;
 }
 
 .status-bar {
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  margin-bottom: 12px;
-  font-size: 16px;
-  font-weight: 600;
-  color: #667eea;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 12px;
+    font-size: 16px;
+    font-weight: 600;
+    color: #667eea;
 }
 
 .hint {
-  color: #aaa;
-  font-size: 13px;
-  font-weight: 400;
+    color: #aaa;
+    font-size: 13px;
+    font-weight: 400;
 }
 
 .warn {
-  color: #f5576c;
-  font-size: 14px;
-  animation: blink 1s infinite;
+    color: #f5576c;
+    font-size: 14px;
+    animation: blink 1s infinite;
 }
 
 @keyframes blink {
@@ -409,25 +387,25 @@ canvas {
 }
 
 .btn {
-  border: none;
-  padding: 12px 32px;
-  border-radius: 10px;
-  font-size: 18px;
-  font-weight: 600;
-  cursor: pointer;
-  color: white;
-  background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
-  transition: all 0.3s ease;
+    border: none;
+    padding: 12px 32px;
+    border-radius: 10px;
+    font-size: 18px;
+    font-weight: 600;
+    cursor: pointer;
+    color: white;
+    background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+    transition: all 0.3s ease;
 }
 
 .btn:hover {
-  transform: translateY(-2px);
-  box-shadow: 0 10px 20px rgba(102, 126, 234, 0.4);
+    transform: translateY(-2px);
+    box-shadow: 0 10px 20px rgba(102, 126, 234, 0.4);
 }
 
 .info {
-  color: #999;
-  margin-top: 16px;
-  font-size: 14px;
+    color: #999;
+    margin-top: 16px;
+    font-size: 14px;
 }
 </style>
